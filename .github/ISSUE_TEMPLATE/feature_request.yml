@@ -1,0 +1,19 @@
+name: 功能建议
+description: 想加的新功能或改进
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 想解决什么
+      description: 谁在什么场景下遇到什么不方便
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 希望怎么做
+  - type: textarea
+    id: alt
+    attributes:
+      label: 备选方案 / 不做的代价

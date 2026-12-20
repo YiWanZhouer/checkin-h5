@@ -1,0 +1,3 @@
+# 可选：仅管理端二维码（/api/admin/qr.svg）与 make_qr.py / make_admin_qr.py 需要。
+# 不安装时，签到、名单、导入导出等核心功能仍然可用（只使用 Python 标准库）。
+qrcode>=7.3

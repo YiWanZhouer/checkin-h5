@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#14110f">
+<title>签到看板</title>
+<style>
+  :root{
+    --ink:#14110f;--ink-2:#4a443e;--ink-3:#6b6259;--paper:#f4f1ea;--card:#fff;
+    --line:#e0dad0;--red:#b7282e;--green:#1f6b45;--amber:#9a6212;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:16px;line-height:1.5;padding:env(safe-area-inset-top) 0 30px}
+  .wrap{max-width:760px;margin:0 auto;padding:16px 16px 40px}
+  .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+  .top h1{font-size:19px;margin:0;font-weight:700}
+  .top .clock{font-size:14px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .topright{text-align:right}
+  .live{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:3px;
+    font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .live i{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
+  .live.off{color:var(--red)}
+  .live.off i{background:var(--red)}
+
+  .hero{background:var(--ink);color:#fff;border-radius:14px;padding:20px  22px;display:flex;gap:26px;align-items:flex-end}
+  .hero .num{font-size:52px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .hero .lbl{font-size:13px;opacity:.68;margin-top:6px;letter-spacing:.08em}
+  .hero .pct{margin-left:auto;text-align:right}
+  .hero .pct .num{font-size:30px}
+  .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.22);margin-top:12px;overflow:hidden}
+  .bar i{display:block;height:100%;background:#fff;border-radius:3px}
+
+  h2{font-size:14px;letter-spacing:.14em;color:var(--ink-3);font-weight:700;margin:26px 0 10px}
+  .fold{margin-top:26px}
+  .fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;
+    padding:12px 14px;background:#eae3d6;border:1px solid #ddd3c3;border-radius:12px;
+    user-select:none;-webkit-tap-highlight-color:transparent}
+  .fold>summary:hover{background:#e4dccd}
+  .fold>summary::-webkit-details-marker{display:none}
+  .fold>summary .t{font-size:15px;font-weight:700;color:var(--ink)}
+  .fold>summary .cnt{flex:none;font-size:11px;font-weight:600;color:#fff;background:var(--ink-2);
+    padding:2px 7px;border-radius:999px;line-height:1.4}
+  .fold>summary .s{flex:1;min-width:0;font-size:12px;color:#6b6259;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .fold>summary .a{flex:none;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--ink-2);
+    display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;
+    transition:transform .15s}
+  .fold[open]>summary .a{transform:rotate(180deg)}
+  .fold h3{font-size:13px;font-weight:600;color:var(--ink-2);margin:18px 0 8px}
+  .fold h3:first-of-type{margin-top:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 16px}
+  #groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 16px;padding:14px 16px}
+  #groups .empty{grid-column:1/-1;padding:0}
+  .grow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:5px 6px;min-width:0}
+  .grow .g{grid-column:1;grid-row:1;min-width:0;font-size:14px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grow .n{grid-column:2;grid-row:1;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+  .grow .bar2{grid-column:1/-1;grid-row:2;width:100%;height:6px;background:#eee9e0;border-radius:3px;overflow:hidden}
+  .grow .bar2 i{display:block;height:100%;background:var(--green);border-radius:3px}
+
+  .searchbar{display:flex;gap:8px;margin-bottom:10px}
+  .filterbar{display:flex;gap:8px;margin-bottom:10px}
+  .filterbar select{flex:1;height:42px;font-size:15px}
+  input,select{font-family:inherit;font-size:16px;height:46px;border:1px solid var(--line);
+    border-radius:9px;padding:0 12px;background:#fff;color:var(--ink);outline:none;width:100%}
+  input:focus{border-color:var(--ink)}
+  button{font-family:inherit;border:0;border-radius:9px;cursor:pointer}
+  .b{height:46px;padding:0 18px;background:var(--ink);color:#fff;font-size:15px;font-weight:600;flex:none}
+  .b.red{background:var(--red)}
+  .b.line{background:#fff;color:var(--ink-2);border:1px solid var(--line)}
+  .b:disabled{opacity:.5}
+
+  .row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f1ece4;font-size:15px;flex-wrap:wrap}
+  .row:last-child{border-bottom:0}
+  .row .nm{font-weight:600;min-width:70px}
+  .row .sub{color:var(--ink-3);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .row .go{margin-left:auto}
+  .chip{height:auto;padding:3px 10px;border-radius:999px;background:#f1ece4;color:var(--ink-2);
+    font-size:13px;line-height:1.4;border:1px solid transparent;white-space:nowrap}
+  .chip:active{border-color:var(--ink)}
+  .file{height:auto;padding:10px 12px;font-size:14px;line-height:1.5}
+  .ck{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--ink-2)}
+  .ck input{width:18px;height:18px;flex:none}
+  .imp-sum{margin-top:12px;font-size:14px;font-weight:600}
+  .imp-err{margin-top:8px;max-height:220px;overflow:auto;font-size:13px;color:var(--red);line-height:1.7}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+  .dot.out{background:#c8bdb0}
+
+  .form2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .form2 .full{grid-column:1/-1}
+  .bulk{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+  .bulk-h{font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:8px}
+  .bulk-h .hint{font-weight:400;color:var(--ink-3);font-size:12px;margin-left:4px}
+  textarea{width:100%;font-family:inherit;font-size:15px;line-height:1.55;border:1px solid var(--line);
+    border-radius:9px;padding:10px 12px;background:#fff;color:var(--ink);outline:none;
+    resize:vertical;min-height:92px}
+  textarea:focus{border-color:var(--ink)}
+  .brow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f1ece4;font-size:14px}
+  .brow:last-of-type{border-bottom:0}
+  .brow input{width:17px;height:17px;flex:none;margin:0}
+  .brow .nm{font-weight:600;flex:none;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brow .sub{flex:1;min-width:0;font-size:12px;color:var(--ink-3);line-height:1.5;word-break:break-all}
+  .brow.bad .nm{color:var(--red)}
+  .brow .why{flex:none;font-size:12px;color:var(--red)}
+  .note{font-size:13px;color:var(--ink-3);margin:10px 0 0;line-height:1.6}
+  .share{display:flex;gap:16px;align-items:flex-start;padding:16px}
+  .share .qr{width:176px;height:176px;flex:none;border:0;border-radius:12px;background:#fff;display:block}
+  .share .meta{flex:1;min-width:0}
+  .share .url{font-size:13px;line-height:1.5;color:var(--ink-2);word-break:break-all;
+    background:#f7f4ee;border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+  .share .b{margin-top:10px}
+  @media(max-width:560px){
+    .share{flex-direction:column;align-items:center}
+    .share .qr{width:240px;height:240px}
+    .share .meta{width:100%}
+    #groups{gap:12px 10px;padding:13px 12px}
+    .grow{gap:4px 4px}
+    .grow .g{font-size:12px}
+    .grow .n{font-size:11px}
+  }
+  @media(max-width:360px){
+    #groups{gap:10px 6px;padding:12px 10px}
+    .grow{gap:4px 3px}
+    .grow .g{font-size:11px}
+    .grow .n{font-size:10px}
+    .grow .bar2{height:5px}
+  }
+  .del{height:auto;padding:2px 9px;font-size:12px;line-height:1.7;border-radius:7px;
+    background:#fff;color:var(--red);border:1px solid #e8d2d2;flex:none}
+  .del:active{border-color:var(--red)}
+
+  .undobar{position:fixed;left:0;right:0;bottom:26px;z-index:70;display:none;align-items:center;gap:14px;
+    width:calc(100% - 28px);max-width:420px;margin:0 auto;padding:10px 10px 10px 16px;
+    background:var(--ink);color:#fff;border-radius:11px;font-size:14px;
+    box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .undobar.on{display:flex}
+  .undobar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .undobar button{height:34px;padding:0 14px;border-radius:8px;background:#fff;color:var(--ink);
+    font-size:14px;font-weight:600;flex:none}
+
+  .mask{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:rgba(20,17,15,.5);
+    display:none;align-items:center;justify-content:center;padding:18px}
+  .mask.on{display:flex}
+  .sheet{background:#fff;border-radius:14px;width:100%;max-width:380px;padding:20px;
+    box-shadow:0 18px 50px rgba(0,0,0,.28)}
+  .sheet h3{margin:0;font-size:17px}
+  .sheet .msg{margin:12px 0 18px;font-size:15px;line-height:1.75;color:var(--ink-2);word-break:break-word}
+  .sheet .msg b{color:var(--ink)}
+  .sheet .acts{display:flex;gap:10px}
+  .sheet .acts .b{flex:1;height:44px;padding:0 12px}
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;background:var(--ink);color:#fff;
+    padding:12px 20px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.on{opacity:1}
+  .empty{color:var(--ink-3);font-size:14px;padding:14px 0}
+  .titlewrap{display:flex;align-items:center;gap:10px;min-width:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="titlewrap">
+      <h1>观众签到看板</h1>
+    </div>
+    <div class="topright">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="live" id="live"><i></i><span>连接中</span></div>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="num" id="checked">0</div>
+      <div class="lbl">已签到</div>
+    </div>
+    <div>
+      <div class="num" id="total" style="font-size:30px;opacity:.8">0</div>
+      <div class="lbl">名单人数</div>
+    </div>
+    <div class="pct">
+      <div class="num" id="pct">0%</div>
+      <div class="lbl">到场率</div>
+    </div>
+  </div>
+  <div class="bar"><i id="pbar" style="width:0%"></i></div>
+
+  <h2>分类进度</h2>
+  <div class="card" id="groups"><div class="empty">加载中</div></div>
+
+  <h2>查人 / 补签</h2>
+  <div class="searchbar">
+    <input id="sq" type="text" placeholder="姓名或手机号" autocomplete="off">
+    <button class="b" id="sbtn">查询</button>
+  </div>
+  <div class="filterbar">
+    <select id="grp">
+      <option value="">全部分类</option>
+    </select>
+    <select id="st">
+      <option value="">全部状态</option>
+      <option value="out">未签到</option>
+      <option value="in">已签到</option>
+    </select>
+  </div>
+
+  <div class="card" style="padding:12px 16px;margin-bottom:10px">
+    <p id="exphint" style="margin:0 0 10px;font-size:13px;color:#6b6259">将导出：全部分类 · 全部状态</p>
+    <div style="display:flex;gap:10px">
+      <button class="b" id="exp" style="flex:1">导出当前筛选</button>
+      <button class="b line" id="expall" style="flex:none;padding:0 16px">导出全部</button>
+    </div>
+  </div>
+
+  <div class="card" id="results"><div class="empty">未查询</div></div>
+
+  <h2>最近签到</h2>
+  <div class="card" id="recent"><div class="empty">加载中</div></div>
+
+  <div style="margin-top:14px;display:flex;gap:10px">
+    <button class="b line" id="ref" style="flex:1">刷新</button>
+  </div>
+
+  <details class="fold" id="maint">
+    <summary>
+      <span class="t">名单维护</span>
+      <span class="cnt">4 项</span>
+      <span class="s">导入 · 添加 · 清空 · 最近删除</span>
+      <span class="a">▾</span>
+    </summary>
+    <h3>导入名单</h3>
+    <div class="card" style="padding:14px 16px">
+      <input class="file" type="file" id="impfile" accept=".xlsx,.csv,.tsv,.txt">
+      <label class="ck"><input type="checkbox" id="impclear"> 导入前清空现有名单</label>
+      <button class="b" id="impbtn" style="width:100%;margin-top:12px">上传并导入</button>
+      <div id="impres"></div>
+      <p class="note">表头用：姓名、手机号、身份证号、分类，备注可选。没有身份证号或校验不过的行会被跳过，导入后按行号列出来。文件 1MB 以内。</p>
+    </div>
+
+    <h3>添加名单</h3>
+    <div class="card" style="padding:14px 16px">
+      <div class="form2">
+        <input id="aname" placeholder="姓名（必填）" maxlength="40" autocomplete="off">
+        <input id="aphone" placeholder="手机号（选填）" inputmode="numeric" maxlength="11" autocomplete="off">
+        <input id="agrp" placeholder="分类，如 第6组" list="grplist" maxlength="40" autocomplete="off">
+        <input id="anote" placeholder="备注（选填）" maxlength="80" autocomplete="off">
+        <input id="aidno" class="full" placeholder="身份证号（选填，填了会校验）" maxlength="18" autocomplete="off">
+      </div>
+      <datalist id="grplist"></datalist>
+      <button class="b" id="addbtn" style="width:100%;margin-top:12px">添加到名单</button>
+      <p class="note">点「添加到名单」会先弹一次确认，核对无误再入库；同名同手机号会再问一遍。手机号、身份证号都可以不填。删人在下面查询结果里点「删除」，同样要二次确认。</p>
+      <div class="bulk">
+        <div class="bulk-h">批量粘贴<span class="hint">一行可一个或多个；分类可单独一行或写在行里</span></div>
+        <textarea id="bulktext" rows="4" placeholder="第1组&#10;张三18980524343李四13880814322（连着写也认）&#10;第2组&#10;王五 18628103020&#10;第3组：赵六13900003333、钱七13900004444"></textarea>
+        <input id="bulkgrp" list="grplist" maxlength="40" autocomplete="off" style="margin-top:8px"
+               placeholder="这批人的分类（可留空，用行里识别的）">
+        <button class="b line" id="bulkbtn" style="width:100%;margin-top:8px">识别并预览</button>
+        <div id="bulkres"></div>
+      </div>
+    </div>
+
+    <h3>清空名单</h3>
+    <div class="card" style="padding:14px 16px">
+      <div style="display:flex;gap:8px">
+        <select id="clrgrp" style="flex:1">
+          <option value="">选择分类…</option>
+        </select>
+        <button class="b line" id="clrgrpbtn" style="flex:none;padding:0 14px">清空该分类</button>
+      </div>
+      <button class="b red" id="clrallbtn" style="width:100%;margin-top:10px">清空全部名单</button>
+      <p class="note">清空和删除都会先存一份到「最近删除」，最多保留最近 50 次，恢复时签到状态一起回来。</p>
+    </div>
+
+    <h3>最近删除</h3>
+    <div class="card" id="trash"><div class="empty">加载中</div></div>
+  </details>
+
+  <h2 id="sharehdr">手机打开看板</h2>
+  <div class="card share" id="sharecard">
+    <img class="qr" id="adminqr" alt="管理看板二维码" width="1200" height="1200" style="display:none">
+    <div class="meta">
+      <div class="url" id="adminurl">—</div>
+      <button class="b line" id="copyurl">复制链接</button>
+      <p class="note" id="qrnote" style="display:none">二维码暂时生成不了，直接复制上面的链接即可。</p>
+      <p class="note">手机扫这个码，用同一套权限打开看板，换设备不用重新输口令。青色的「管理看板」是后台，金色「扫码签到」才是观众用的那张，两张别混。这条链接等同于管理员权限，只发给现场负责人。</p>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+    <h3 id="mtitle">确认</h3>
+    <div class="msg" id="mmsg"></div>
+    <div class="acts">
+      <button class="b line" id="mcancel">取消</button>
+      <button class="b" id="mok">确认</button>
+    </div>
+  </div>
+</div>
+
+<div class="undobar" id="undobar">
+  <span id="undotext"></span>
+  <button id="undobtn">撤回</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var TOKEN = new URLSearchParams(location.search).get("t") || "";
+  var timer = null;
+  var POLL_MS = 1000;
+  var activeQ = null, activeSt = "", activeGrp = "";   // 查询过一次之后，列表跟着轮询走
+  var sigList = "";
+  var sigGroups = "", sigRecent = "", sigGrplist = "";   // 每秒轮询的渲染指纹：内容没变就不重画
+  // 轮询和搜索会同时发出很多请求，网络慢时响应可能乱序回来：
+  // 用「查询代次 + 请求序号」只让最新的结果落地，避免旧结果把新结果盖掉（闪烁）。
+  var listGen = 0;        // 换查询条件（doSearch）就 +1，旧代次的响应全部作废
+  var listSeq = 0;        // 列表请求序号，越大越新
+  var lastListSeq = -1;   // 已经渲染的列表请求序号
+  var statsSeq = 0;       // 统计请求序号
+  var lastStatsSeq = -1;  // 已经渲染的统计请求序号
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg; t.className = "toast on";
+    clearTimeout(t._h); t._h = setTimeout(function () { t.className = "toast"; }, 2200);
+  }
+  function api(path, opts) {
+    return fetch(path + (path.indexOf("?") >= 0 ? "&" : "?") + "t=" + encodeURIComponent(TOKEN), opts || {})
+      .then(function (r) { return r.json(); });
+  }
+
+  // ---- 二次确认弹窗（Promise 版，确认返回 true，取消返回 false）
+  var modalResolve = null, lastFocus = null, lastStats = null;
+
+  function askConfirm(opt) {
+    lastFocus = document.activeElement;
+    $("mtitle").textContent = opt.title || "确认";
+    $("mmsg").innerHTML = opt.html || "";
+    var okBtn = $("mok");
+    okBtn.textContent = opt.okText || "确认";
+    okBtn.className = "b" + (opt.danger ? " red" : "");
+    $("mcancel").textContent = opt.cancelText || "取消";
+    $("mask").className = "mask on";
+    document.body.style.overflow = "hidden";
+    return new Promise(function (resolve) { modalResolve = resolve; });
+  }
+
+  function closeModal(val) {
+    $("mask").className = "mask";
+    document.body.style.overflow = "";
+    var r = modalResolve;
+    modalResolve = null;
+    if (r) r(val);
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+  }
+
+  $("mok").addEventListener("click", function () { closeModal(true); });
+  $("mcancel").addEventListener("click", function () { closeModal(false); });
+  $("mask").addEventListener("click", function (e) { if (e.target === this) closeModal(false); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && modalResolve) closeModal(false);
+  });
+
+  function postJSON(path, data) {
+    return fetch(path + "?t=" + encodeURIComponent(TOKEN), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    }).then(function (r) { return r.json(); });
+  }
+
+  // ---- 撤回：删完 15 秒内可点底部撤回条，过期后还能在「最近删除」里找回
+  var undoTimer = null, undoCb = null;
+
+  function hideUndo() {
+    $("undobar").className = "undobar";
+    clearTimeout(undoTimer);
+    undoTimer = null;
+    undoCb = null;
+  }
+
+  function showUndo(text, batch) {
+    $("undotext").textContent = text;
+    $("undobar").className = "undobar on";
+    undoCb = function () { undoBatch(batch); };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndo, 15000);
+  }
+
+  $("undobtn").addEventListener("click", function () {
+    var cb = undoCb;
+    hideUndo();
+    if (cb) cb();
+  });
+
+  function undoBatch(batch) {
+    postJSON("api/admin/undo", { batch: batch }).then(function (res) {
+      if (res.status === "ok") {
+        toast("已恢复 " + res.restored + " 人" +
+              (res.skipped ? "，跳过 " + res.skipped + " 人（名单里已有）" : ""));
+        refresh(true); doSearch(); loadTrash();
+      } else {
+        toast(res.message || "撤回失败");
+      }
+    }).catch(function () { toast("网络异常，撤回可能没完成，刷新确认一下"); });
+  }
+
+  function renderStats(d) {
+    lastStats = d;
+    $("checked").textContent = d.checked;
+    $("total").textContent = d.total;
+    var pct = d.total ? Math.round(d.checked * 100 / d.total) : 0;
+    $("pct").textContent = pct + "%";
+    $("pbar").style.width = Math.min(100, pct) + "%";
+    $("clock").textContent = d.server_time;
+
+    var groups = d.groups || [];
+    var gh = "";
+    if (!groups.length) gh = '<div class="empty">名单为空</div>';
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i];
+      var p = g.total ? Math.round(g.checked * 100 / g.total) : 0;
+      gh += '<div class="grow"><div class="g" title="' + esc(g.grp) + '">' + esc(g.grp) + "</div>" +
+            '<div class="n">' + g.checked + "/" + g.total + "</div>" +
+            '<div class="bar2"><i style="width:' + p + '%"></i></div></div>';
+    }
+    // 每秒轮询：内容没变就不重画（整块 innerHTML 重绘会打断页面上的滑动 / 下拉选择）
+    if (gh !== sigGroups) { $("groups").innerHTML = gh; sigGroups = gh; }
+    fillGrpOptions(groups);
+
+    var rh = "";
+    if (!d.recent.length) rh = '<div class="empty">还没有人签到</div>';
+    for (var j = 0; j < d.recent.length; j++) {
+      var r = d.recent[j];
+      rh += '<div class="row"><span class="dot"></span><span class="nm">' + esc(r.name) + "</span>" +
+            '<span class="sub">' + esc(r.grp) + "</span>" +
+            '<span class="sub go">' + esc(r.ts) + "</span></div>";
+    }
+    if (rh !== sigRecent) { $("recent").innerHTML = rh; sigRecent = rh; }
+  }
+
+  function fillGrpOptions(groups) {
+    var sel = $("grp"), cur = sel.value;
+    var items = [];
+    var dl = "";
+    var seen = {};
+    for (var i = 0; i < groups.length; i++) {
+      if (!groups[i].grp) continue;
+      seen[groups[i].grp] = true;
+      items.push(groups[i]);
+      dl += '<option value="' + esc(groups[i].grp) + '">';
+    }
+    if (dl !== sigGrplist) { $("grplist").innerHTML = dl; sigGrplist = dl; }
+
+    // 分类筛选下拉：只有分类集合变化才重建 <option>。
+    // 每秒整块 innerHTML 重写会让手机原生下拉（iOS 滚轮 / 安卓列表）弹回顶部，滑动选择时选不中。
+    // 名字没变时只原地更新计数文字，并且避开下拉聚焦 / 展开的时候。
+    var names = [];
+    for (var n = 0; n < items.length; n++) names.push(items[n].grp);
+    var orphan = cur && !seen[cur] ? cur : "";
+    var gsig = names.join("\u0001") + "\u0002" + orphan;
+    var focused = document.activeElement === sel;
+    if (sel.getAttribute("data-sig") !== gsig) {
+      if (!focused) {
+        var opts = '<option value="">全部分类</option>';
+        for (var k = 0; k < items.length; k++) {
+          opts += '<option value="' + esc(items[k].grp) + '">' + esc(items[k].grp) +
+                  "（" + items[k].checked + "/" + items[k].total + "）</option>";
+        }
+        if (orphan) opts += '<option value="' + esc(orphan) + '">' + esc(orphan) + "</option>";
+        sel.innerHTML = opts;
+        sel.value = cur;
+        if (sel.value !== cur) sel.value = "";
+        sel.setAttribute("data-sig", gsig);
+      }
+    } else if (!focused) {
+      for (var m = 0; m < items.length; m++) {
+        var label = items[m].grp + "（" + items[m].checked + "/" + items[m].total + "）";
+        if (sel.options[m + 1] && sel.options[m + 1].textContent !== label) {
+          sel.options[m + 1].textContent = label;
+        }
+      }
+    }
+
+    // 清空用的分类下拉：只在分类集合变化时重绘，否则每秒轮询会把展开的菜单关掉
+    var cSel = $("clrgrp"), csig = names.join("\u0001");
+    if (cSel.getAttribute("data-sig") !== csig) {
+      var copts = "";
+      for (var j = 0; j < names.length; j++) {
+        copts += '<option value="' + esc(names[j]) + '">' + esc(names[j]) + "</option>";
+      }
+      var ccur = cSel.value;
+      cSel.innerHTML = '<option value="">选择分类…</option>' + copts;
+      cSel.value = ccur;
+      if (cSel.value !== ccur) cSel.value = "";
+      cSel.setAttribute("data-sig", csig);
+    }
+  }
+
+  function exportHint() {
+    var c = activeGrp || "全部分类";
+    var s = activeSt === "in" ? "已签到" : (activeSt === "out" ? "未签到" : "全部状态");
+    $("exphint").textContent = "将导出：" + c + " · " + s;
+  }
+
+  function refresh(force) {
+    loadStats();
+    loadList(force);
+  }
+
+  function listUrl() {
+    return "api/admin/list?q=" + encodeURIComponent(activeQ) + "&status=" + encodeURIComponent(activeSt) + "&grp=" + encodeURIComponent(activeGrp);
+  }
+
+  function loadStats() {
+    var seq = ++statsSeq;
+    return api("api/stats").then(function (d) {
+      if (seq < lastStatsSeq) return;   // 乱序到达的旧统计，丢掉
+      lastStatsSeq = seq;
+      renderStats(d);
+      markLive(true);
+    }).catch(function () { if (seq >= lastStatsSeq) markLive(false); });
+  }
+
+  function loadList(force) {
+    if (activeQ === null) return;
+    var gen = listGen, seq = ++listSeq;
+    api(listUrl())
+      .then(function (d) {
+        // 旧查询的响应，或比已渲染结果更早发出的慢响应 → 丢掉，否则会把新结果盖回旧结果
+        if (gen !== listGen || seq < lastListSeq) return;
+        lastListSeq = seq;
+        var sig = JSON.stringify(d.rows || []);
+        if (force || sig !== sigList) { sigList = sig; renderResults(d); }
+      })
+      .catch(function () {});
+  }
+
+  function nowHms() {
+    var t = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    return pad(t.getHours()) + ":" + pad(t.getMinutes()) + ":" + pad(t.getSeconds());
+  }
+
+  function markLive(ok) {
+    var el = $("live");
+    if (ok) {
+      el.className = "live";
+      el.innerHTML = "<i></i><span>实时 · " + nowHms() + "</span>";
+    } else {
+      el.className = "live off";
+      el.innerHTML = "<i></i><span>连接中断，重试中</span>";
+    }
+  }
+
+  function renderResults(d) {
+    var rows = d.rows || [];
+    if (!rows.length) { $("results").innerHTML = '<div class="empty">没有匹配的人</div>'; return; }
+    var h = "";
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      h += '<div class="row"><span class="dot' + (r.checked ? "" : " out") + '"></span>' +
+           '<span class="nm">' + esc(r.name) + "</span>" +
+           '<button class="del" data-del="' + r.id + '" data-name="' + esc(r.name) +
+             '" data-dgrp="' + esc(r.grp) + '" data-phone="' + esc(r.phone) +
+             '" data-ck="' + (r.checked ? 1 : 0) + '">删除</button>' +
+           '<button class="chip" data-grp="' + r.id + '" data-cur="' + esc(r.grp) + '">' +
+           esc(r.grp || "未分类") + "</button>" +
+           '<span class="sub">' + esc(r.phone) + "</span>" +
+           (r.checked
+             ? '<span class="sub">' + esc(r.ts) + "</span>" +
+               '<span class="go"><button class="b line" data-undo="' + r.id + '" data-name="' + esc(r.name) + '" style="height:34px;padding:0 10px;font-size:13px">改回未签到</button></span>'
+             : '<span class="go"><button class="b" data-id="' + r.id + '" style="height:34px;padding:0 12px;font-size:14px">补签</button></span>') +
+           "</div>";
+    }
+    $("results").innerHTML = h;
+    var btns = $("results").querySelectorAll("button[data-id]");
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].addEventListener("click", function () {
+        var self = this;
+        self.disabled = true;
+        fetch("api/admin/checkin?t=" + encodeURIComponent(TOKEN), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: parseInt(self.getAttribute("data-id"), 10) })
+        }).then(function (r) { return r.json(); }).then(function (res) {
+          if (res.status === "ok" || res.status === "already") { toast("已补签 " + res.name); doSearch(); refresh(); }
+          else toast(res.message || "补签失败");
+          self.disabled = false;
+        }).catch(function () { self.disabled = false; toast("网络异常"); });
+      });
+    }
+
+    var ubtns = $("results").querySelectorAll("button[data-undo]");
+    for (var m = 0; m < ubtns.length; m++) {
+      ubtns[m].addEventListener("click", function () {
+        var self = this;
+        var nm = self.getAttribute("data-name");
+        if (!confirm("把「" + nm + "」改回未签到？")) return;
+        self.disabled = true;
+        fetch("api/admin/uncheck?t=" + encodeURIComponent(TOKEN), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: parseInt(self.getAttribute("data-undo"), 10) })
+        }).then(function (r) { return r.json(); }).then(function (res) {
+          if (res.status === "ok") { toast("已改回未签到：" + nm); doSearch(); refresh(); }
+          else toast(res.message || "操作失败");
+          self.disabled = false;
+        }).catch(function () { self.disabled = false; toast("网络异常"); });
+      });
+    }
+
+    var gbtns = $("results").querySelectorAll("button[data-grp]");
+    for (var n = 0; n < gbtns.length; n++) {
+      gbtns[n].addEventListener("click", function () {
+        var self = this;
+        var nm = self.parentNode.querySelector(".nm").textContent;
+        var v = prompt("「" + nm + "」的分类", self.getAttribute("data-cur") || "");
+        if (v === null) return;
+        v = v.trim();
+        fetch("api/admin/update?t=" + encodeURIComponent(TOKEN), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: parseInt(self.getAttribute("data-grp"), 10), grp: v })
+        }).then(function (r) { return r.json(); }).then(function (res) {
+          if (res.status === "ok") { toast("分类改为 " + res.grp); doSearch(); refresh(true); }
+          else toast(res.message || "修改失败");
+        }).catch(function () { toast("网络异常"); });
+      });
+    }
+  }
+
+  function doSearch() {
+    activeQ = $("sq").value.trim();
+    activeSt = $("st").value;
+    activeGrp = $("grp").value;
+    listGen++;
+    sigList = "";
+    exportHint();
+    var gen = listGen, seq = ++listSeq;
+    api(listUrl())
+      .then(function (d) {
+        if (gen !== listGen || seq < lastListSeq) return;
+        lastListSeq = seq;
+        sigList = JSON.stringify(d.rows || []);
+        renderResults(d);
+      })
+      .catch(function () { if (gen === listGen) toast("查询失败"); });
+  }
+
+  $("sbtn").addEventListener("click", function () { doSearch(); });
+  $("sq").addEventListener("keydown", function (e) { if (e.key === "Enter") doSearch(); });
+  $("st").addEventListener("change", function () { doSearch(); });
+  $("grp").addEventListener("change", function () { doSearch(); });
+  $("ref").addEventListener("click", function () { refresh(true); toast("已刷新"); });
+  $("exp").addEventListener("click", function () {
+    location.href = "api/export?t=" + encodeURIComponent(TOKEN) +
+      "&grp=" + encodeURIComponent(activeGrp) + "&status=" + encodeURIComponent(activeSt);
+  });
+  $("expall").addEventListener("click", function () {
+    location.href = "api/export?t=" + encodeURIComponent(TOKEN);
+  });
+
+  function renderImport(d) {
+    var box = $("impres");
+    if (d.status !== "ok") {
+      box.innerHTML = '<p class="note" style="color:#b7282e">' + esc(d.message || "导入失败") + "</p>";
+      return;
+    }
+    var h = '<div class="imp-sum">新增 ' + d.added + " · 更新 " + d.updated + " · 跳过 " + d.skipped +
+            (d.cleared ? " · 清空 " + d.cleared : "") + "　（库内共 " + d.total + " 人）</div>";
+    if (d.errors && d.errors.length) {
+      h += '<div class="imp-err">';
+      for (var i = 0; i < d.errors.length && i < 60; i++) {
+        var e = d.errors[i];
+        h += "<div>第 " + e.row + " 行　" + esc(e.name || "（无姓名）") + "　" + esc(e.reason) + "</div>";
+      }
+      if (d.errors.length > 60) h += "<div>另有 " + (d.errors.length - 60) + " 行没列出</div>";
+      h += "</div>";
+    }
+    h += '<div class="note">' + esc(d.mode || "") + "</div>";
+    box.innerHTML = h;
+  }
+
+  $("impbtn").addEventListener("click", function () {
+    var f = $("impfile").files && $("impfile").files[0];
+    if (!f) { toast("先选文件"); return; }
+    var clear = $("impclear").checked;
+    if (clear && !confirm("清空现有名单后再导入？已签到记录会一起清掉。")) return;
+    var fd = new FormData();
+    fd.append("file", f);
+    if (clear) fd.append("clear", "1");
+    var btn = this;
+    btn.disabled = true; btn.textContent = "导入中…";
+    fetch("api/admin/import?t=" + encodeURIComponent(TOKEN), { method: "POST", body: fd })
+      .then(function (r) {
+        if (r.status === 413) return { status: "error", message: "文件太大，压到 1MB 以内再传" };
+        return r.text().then(function (t) {
+          try { return JSON.parse(t); }
+          catch (e) { return { status: "error", message: "服务器返回异常（HTTP " + r.status + "）" }; }
+        });
+      })
+      .then(function (d) {
+        btn.disabled = false; btn.textContent = "上传并导入";
+        renderImport(d);
+        if (d.status === "ok") {
+          toast("新增 " + d.added + " · 更新 " + d.updated + " · 跳过 " + d.skipped);
+          $("impfile").value = ""; $("impclear").checked = false;
+          refresh(true); doSearch();
+        }
+      })
+      .catch(function () {
+        btn.disabled = false; btn.textContent = "上传并导入";
+        toast("网络异常，导入可能没完成，刷新看一眼人数");
+      });
+  });
+
+  // ---- 删名单：先弹确认，再删
+  $("results").addEventListener("click", function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("button[data-del]") : null;
+    if (!btn) return;
+    var id = parseInt(btn.getAttribute("data-del"), 10);
+    var nm = btn.getAttribute("data-name") || "";
+    var grp = btn.getAttribute("data-dgrp") || "未分类";
+    var phone = btn.getAttribute("data-phone") || "";
+    var ck = btn.getAttribute("data-ck") === "1";
+    var html = "姓名：<b>" + esc(nm) + "</b><br>分类：" + esc(grp) +
+               (phone ? "<br>手机号：" + esc(phone) : "") +
+               "<br>状态：" + (ck ? "已签到，签到记录会一起删掉" : "未签到") +
+               '<br><span style="color:#b7282e">删除后导出和统计里不再有这个人</span>，可在「最近删除」里恢复。';
+    askConfirm({ title: "确认从名单删除", html: html, okText: "确认删除", danger: true })
+      .then(function (ok) {
+        if (!ok) return;
+        postJSON("api/admin/delete", { id: id }).then(function (res) {
+          if (res.status === "ok") {
+            showUndo("已删除 " + nm + (ck ? "（已签到）" : ""), res.batch);
+            refresh(true); doSearch(); loadTrash();
+          } else toast(res.message || "删除失败");
+        }).catch(function () { toast("网络异常，删除可能没完成，刷新确认一下"); });
+      });
+  });
+
+  // ---- 加名单：先弹确认，再提交；撞上重复时再问一次
+  function addForm() {
+    return {
+      name: ($("aname").value || "").trim(),
+      phone: ($("aphone").value || "").replace(/\D/g, ""),
+      grp: ($("agrp").value || "").trim(),
+      note: ($("anote").value || "").trim(),
+      idno: ($("aidno").value || "").replace(/\s/g, "").toUpperCase()
+    };
+  }
+
+  function addSummary(p) {
+    var h = "姓名：<b>" + esc(p.name) + "</b><br>手机号：" + esc(p.phone || "—") +
+            "<br>分类：" + esc(p.grp || "未分类");
+    if (p.note) h += "<br>备注：" + esc(p.note);
+    if (p.idno) h += "<br>身份证号：" + esc(p.idno);
+    return h;
+  }
+
+  function afterAdd(res) {
+    toast("已加入名单：" + res.name + (res.grp ? "（" + res.grp + "）" : ""));
+    $("aname").value = ""; $("aphone").value = ""; $("anote").value = ""; $("aidno").value = "";
+    if (res.grp) $("agrp").value = res.grp;
+    refresh(true); doSearch();
+  }
+
+  $("addbtn").addEventListener("click", function () {
+    var p = addForm();
+    if (!p.name) { toast("先填姓名"); $("aname").focus(); return; }
+    if (p.phone && !/^\d{11}$/.test(p.phone)) { toast("手机号要 11 位数字"); $("aphone").focus(); return; }
+    if (p.idno && !/^\d{17}[0-9X]$/.test(p.idno)) { toast("身份证号要 18 位（末位可为 X）"); $("aidno").focus(); return; }
+    var btn = $("addbtn");
+    var busy = function (on) { btn.disabled = on; btn.textContent = on ? "添加中…" : "添加到名单"; };
+
+    askConfirm({
+      title: "确认添加到名单",
+      html: addSummary(p) + '<br><span style="font-size:13px;color:#6b6259">入库后观众马上能查到并签到。</span>',
+      okText: "确认添加"
+    }).then(function (ok) {
+      if (!ok) return;
+      busy(true);
+      postJSON("api/admin/add", p).then(function (res) {
+        if (res.status === "dup") {
+          busy(false);
+          var ex = res.existing || {};
+          askConfirm({
+            title: "名单里已有这个人",
+            html: "已有「<b>" + esc(ex.name || "") + "</b>」（" + esc(ex.grp || "未分类") +
+                  (ex.phone ? "，" + esc(ex.phone) : "") + '）。<br>仍然要再添加一条新的？',
+            okText: "仍然添加", danger: true
+          }).then(function (ok2) {
+            if (!ok2) return;
+            busy(true);
+            postJSON("api/admin/add", {
+              name: p.name, phone: p.phone, grp: p.grp, note: p.note, idno: p.idno, force: true
+            }).then(function (r2) {
+              busy(false);
+              if (r2.status === "ok") afterAdd(r2);
+              else toast(r2.message || "添加失败");
+            }).catch(function () { busy(false); toast("网络异常"); });
+          });
+          return;
+        }
+        busy(false);
+        if (res.status === "ok") afterAdd(res);
+        else toast(res.message || "添加失败");
+      }).catch(function () { busy(false); toast("网络异常，名单可能没加上，刷新看一眼人数"); });
+    });
+  });
+
+  // ---- 批量粘贴：识别成行 → 预览勾选 → 确认入库
+  var bulkRows = [], bulkChecked = [], bulkCounts = null, bulkGrp = "", bulkGrpByUser = false;
+
+  $("bulkbtn").addEventListener("click", function () {
+    var text = $("bulktext").value.trim();
+    if (!text) { toast("先粘贴要加的人"); $("bulktext").focus(); return; }
+    var btn = this;
+    btn.disabled = true; btn.textContent = "识别中…";
+    postJSON("api/admin/parse", { text: text }).then(function (d) {
+      btn.disabled = false; btn.textContent = "识别并预览";
+      if (d.status !== "ok") { toast(d.message || "没识别到人"); return; }
+      bulkRows = d.rows || [];
+      bulkCounts = d.counts || {};
+      bulkChecked = bulkRows.map(function (r) { return !!r.ok; });
+      prefillBulkGrp();
+      renderBulk(bulkCounts);
+    }).catch(function () {
+      btn.disabled = false; btn.textContent = "识别并预览";
+      toast("网络异常，没识别成");
+    });
+  });
+
+  // 整批同一个分类时，把分类回填到输入框；用户自己填过的分类优先，不能被识别结果盖掉
+  function prefillBulkGrp() {
+    var cur = $("bulkgrp").value.trim();
+    if (cur && bulkGrpByUser) { bulkGrp = cur; return; }
+    var g0 = null;
+    for (var i = 0; i < bulkRows.length; i++) {
+      if (!bulkRows[i].ok) continue;
+      var g = bulkRows[i].grp;
+      if (!g || (g0 !== null && g !== g0)) { g0 = null; break; }
+      g0 = g;
+    }
+    bulkGrp = g0 || "";
+    $("bulkgrp").value = bulkGrp;
+    bulkGrpByUser = false;
+  }
+
+  function onBulkGrpEdit() {
+    bulkGrp = this.value.trim();
+    bulkGrpByUser = true;
+    if (bulkRows.length && bulkCounts) renderBulk(bulkCounts);
+  }
+  $("bulkgrp").addEventListener("input", onBulkGrpEdit);
+  // change（失焦/自动填充）只同步值、不重画：重画会换掉正在点的「确认添加」按钮
+  $("bulkgrp").addEventListener("change", function () {
+    bulkGrp = this.value.trim();
+    bulkGrpByUser = true;
+  });
+
+  function bulkPicked() {
+    var n = 0;
+    for (var i = 0; i < bulkRows.length; i++) { if (bulkChecked[i]) n++; }
+    return n;
+  }
+
+  function renderBulk(counts) {
+    var box = $("bulkres");
+    if (!bulkRows.length) { box.innerHTML = '<p class="note">没识别到人，检查一下格式。</p>'; return; }
+    var h = '<p class="note" style="margin-top:10px">识别 ' + counts.total + " 行：可添加 " +
+            counts.ok + " · 重复 " + counts.dup + " · 有问题 " + counts.bad +
+            (bulkGrp ? "　统一分类：" + esc(bulkGrp) : "") + "</p>";
+    for (var i = 0; i < bulkRows.length; i++) {
+      var r = bulkRows[i];
+      var g = bulkGrp || r.grp;
+      var meta = [r.phone, g ? "分类 " + g : "", r.idno ? "证 " + r.idno : "", r.note]
+        .filter(function (x) { return x; }).join(" · ");
+      if (r.ok) {
+        h += '<label class="brow"><input type="checkbox" data-bi="' + i + '"' +
+             (bulkChecked[i] ? " checked" : "") + '>' +
+             '<span class="nm">' + esc(r.name) + "</span>" +
+             '<span class="sub">' + esc(meta) + "</span></label>";
+      } else {
+        h += '<div class="brow bad"><span class="nm">' + esc(r.name || "（空）") + "</span>" +
+             '<span class="sub">' + esc(meta) + "</span>" +
+             '<span class="why">' + esc(r.reason) + "</span></div>";
+      }
+    }
+    h += '<div style="display:flex;gap:8px;margin-top:10px">' +
+         '<button class="b" id="bulkok" style="flex:1">确认添加 ' + bulkPicked() + " 人</button>" +
+         '<button class="b line" id="bulkclear" style="flex:none;padding:0 14px">清空</button></div>';
+    box.innerHTML = h;
+    var okBtn = $("bulkok");
+    okBtn.disabled = !bulkPicked();
+    okBtn.addEventListener("click", submitBulk);
+    $("bulkclear").addEventListener("click", clearBulk);
+  }
+
+  function clearBulk() {
+    bulkRows = [];
+    bulkChecked = [];
+    bulkCounts = null;
+    bulkGrp = "";
+    bulkGrpByUser = false;
+    $("bulkgrp").value = "";
+    $("bulktext").value = "";
+    $("bulkres").innerHTML = "";
+  }
+
+  function submitBulk() {
+    var liveGrp = $("bulkgrp").value.trim();
+    if (liveGrp) bulkGrp = liveGrp;
+    var picked = [];
+    var inputs = $("bulkres").querySelectorAll("input[data-bi]:checked");
+    for (var i = 0; i < inputs.length; i++) {
+      var r = bulkRows[parseInt(inputs[i].getAttribute("data-bi"), 10)];
+      if (r) {
+        picked.push({
+          name: r.name, phone: r.phone, idno: r.idno,
+          grp: bulkGrp || r.grp, note: r.note
+        });
+      }
+    }
+    if (!picked.length) { toast("没有勾选的人"); return; }
+    var btn = $("bulkok");
+    btn.disabled = true; btn.textContent = "添加中…";
+    postJSON("api/admin/bulk_add", { rows: picked }).then(function (res) {
+      if (res.status !== "ok") { toast(res.message || "添加失败"); btn.disabled = false; return; }
+      toast("已添加 " + res.added + " 人" +
+            (res.skipped && res.skipped.length ? "，跳过 " + res.skipped.length + " 人" : ""));
+      clearBulk();
+      refresh(true); doSearch();
+    }).catch(function () {
+      toast("网络异常，可能没加全，刷新看一眼人数");
+      btn.disabled = false;
+    });
+  }
+
+  $("bulkres").addEventListener("change", function (ev) {
+    var el = ev.target;
+    if (!el || !el.getAttribute || !el.getAttribute("data-bi")) return;
+    var idx = parseInt(el.getAttribute("data-bi"), 10);
+    bulkChecked[idx] = !!el.checked;
+    var b = $("bulkok");
+    if (b) {
+      var n = bulkPicked();
+      b.textContent = "确认添加 " + n + " 人";
+      b.disabled = !n;
+    }
+  });
+
+  // ---- 清空名单：按分类 / 全部，各自二次确认
+  function groupStat(name) {
+    var gs = (lastStats && lastStats.groups) || [];
+    for (var i = 0; i < gs.length; i++) { if (gs[i].grp === name) return gs[i]; }
+    return null;
+  }
+
+  function doClear(payload, label, btn) {
+    btn.disabled = true;
+    postJSON("api/admin/clear", payload).then(function (res) {
+      btn.disabled = false;
+      if (res.status !== "ok") { toast(res.message || "清空失败"); return; }
+      showUndo("已清空" + label + (res.cleared ? "，" + res.cleared + " 人" : ""), res.batch);
+      refresh(true); doSearch(); loadTrash();
+    }).catch(function () {
+      btn.disabled = false;
+      toast("网络异常，清空可能没完成，刷新确认一下");
+    });
+  }
+
+  $("clrgrpbtn").addEventListener("click", function () {
+    var g = $("clrgrp").value;
+    if (!g) { toast("先选一个分类"); return; }
+    var st = groupStat(g), n = st ? st.total : 0, c = st ? st.checked : 0;
+    if (!n) { toast("这个分类已经是空的"); return; }
+    var self = this;
+    askConfirm({
+      title: "确认清空分类",
+      html: "清空「<b>" + esc(g) + "</b>」的名单？<br>该分类共 <b>" + n + "</b> 人" +
+            (c ? "，其中 " + c + " 人已签到" : "") +
+            '。<br><span style="color:#b7282e">签到记录和统计一起移走</span>，可在「最近删除」恢复。',
+      okText: "确认清空", danger: true
+    }).then(function (ok) { if (ok) doClear({ grp: g }, "「" + g + "」", self); });
+  });
+
+  $("clrallbtn").addEventListener("click", function () {
+    var n = lastStats ? lastStats.total : 0, c = lastStats ? lastStats.checked : 0;
+    if (!n) { toast("名单已经是空的"); return; }
+    var self = this;
+    askConfirm({
+      title: "确认清空全部名单",
+      html: "将删除全部 <b>" + n + "</b> 人" + (c ? "（其中 " + c + " 人已签到）" : "") +
+            '。<br><span style="color:#b7282e">签到记录、统计和导出全部作废</span>，可在「最近删除」恢复。',
+      okText: "清空全部", danger: true
+    }).then(function (ok) { if (ok) doClear({ all: true }, "全部名单", self); });
+  });
+
+  // ---- 最近删除：任何一批都能恢复（含签到状态）
+  function loadTrash() {
+    api("api/admin/trash").then(function (d) {
+      var rows = d.rows || [];
+      if (!rows.length) { $("trash").innerHTML = '<div class="empty">暂无删除记录</div>'; return; }
+      var h = "";
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var what = r.kind === "clear"
+          ? (r.label === "全部" ? "清空全部名单" : "清空「" + r.label + "」")
+          : "删除「" + r.label + "」";
+        h += '<div class="row"><span class="sub">' + esc(r.ts) + "</span>" +
+             '<span class="nm" style="min-width:0">' + esc(what) + "</span>" +
+             '<span class="sub">' + r.n + " 人" + (r.checked_n ? " · " + r.checked_n + " 已签到" : "") + "</span>" +
+             (r.restored
+               ? '<span class="sub go">已恢复</span>'
+               : '<span class="go"><button class="b line" data-restore="' + r.batch + '" style="height:32px;padding:0 12px;font-size:13px">恢复</button></span>') +
+             "</div>";
+      }
+      $("trash").innerHTML = h;
+    }).catch(function () {});
+  }
+
+  $("trash").addEventListener("click", function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("button[data-restore]") : null;
+    if (!btn) return;
+    var b = parseInt(btn.getAttribute("data-restore"), 10);
+    askConfirm({
+      title: "确认恢复",
+      html: "把这一批删掉的人放回名单？<br>原来的签到状态会一起恢复。",
+      okText: "恢复"
+    }).then(function (ok) { if (ok) undoBatch(b); });
+  });
+
+  // 手机打开看板：二维码由需要鉴权的接口按当前 token 动态生成，不再使用公开静态图片
+  if (TOKEN) {
+    $("adminurl").textContent = location.href;
+    fetch("api/admin/qr.svg?o=" + encodeURIComponent(location.origin), {
+      headers: { "X-Token": TOKEN }
+    }).then(function (r) {
+      if (!r.ok) throw new Error("qr " + r.status);
+      return r.blob();
+    }).then(function (blob) {
+      var img = $("adminqr"), obj = URL.createObjectURL(blob);
+      img.onload = function () { URL.revokeObjectURL(obj); };
+      img.src = obj;
+      img.style.display = "block";
+    }).catch(function () {
+      $("qrnote").style.display = "block";
+    });
+  } else {
+    $("sharehdr").style.display = "none";
+    $("sharecard").style.display = "none";
+  }
+  $("copyurl").addEventListener("click", function () {
+    var txt = location.href;
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); toast("链接已复制"); }
+      catch (e) { toast("复制失败，手动选一下上面的链接"); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast("链接已复制"); }, fallback);
+    } else {
+      fallback();
+    }
+  });
+
+  // 名单维护默认收起；谁展开过就记住，下次打开还是展开
+  var maint = $("maint");
+  try {
+    if (localStorage.getItem("admin.maintOpen") === "1") maint.open = true;
+  } catch (e) {}
+  maint.addEventListener("toggle", function () {
+    try { localStorage.setItem("admin.maintOpen", maint.open ? "1" : "0"); } catch (e) {}
+  });
+
+  refresh(true);
+  doSearch();
+  loadTrash();
+  timer = setInterval(function () { refresh(false); }, POLL_MS);
+  setInterval(loadTrash, 10000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { refresh(true); loadTrash(); }
+  });
+})();
+</script>
+</body>
+</html>

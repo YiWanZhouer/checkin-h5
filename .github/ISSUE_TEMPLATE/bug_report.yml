@@ -1,0 +1,41 @@
+name: 问题反馈
+description: 某个页面 / 接口 / 脚本不对
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        部署 / 使用问题别贴 token、密码、完整手机号或身份证号等个人信息，用「某手机号后四位」代替。
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 哪台设备 / 浏览器、哪个页面、点了什么、看到什么
+    validations:
+      required: true
+  - type: textarea
+    id: expect
+    attributes:
+      label: 期望发生什么
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. ...
+        2. ...
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 截图 / 报错
+      description: 浏览器 Console、app.log / server.log 等（记得去掉 token）
+  - type: dropdown
+    id: where
+    attributes:
+      label: 在哪遇到的
+      options:
+        - 线上部署
+        - 本地开发
+        - 不确定

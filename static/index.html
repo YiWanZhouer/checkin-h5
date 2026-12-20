@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#f7f4ee">
+<title>观众签到 · 开放麦</title>
+<style>
+  :root{
+    --ink:#14110f;
+    --ink-2:#4a443e;
+    --ink-3:#6b6259;
+    --paper:#f7f4ee;
+    --card:#ffffff;
+    --line:#e3ddd2;
+    --tip:#f2efe8;
+    --red:#b7282e;
+    --brand:#b7282e;
+    --red-dark:#8f1d22;
+    --green:#1f6b45;
+    --amber:#9a6212;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg,var(--paper));
+    transition:background-color .25s ease;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:17px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:22px 20px 40px}
+  header{padding:10px 0 22px;border-bottom:1px solid var(--line)}
+  .brand{font-size:14px;letter-spacing:.28em;color:var(--brand);font-weight:600}
+  h1{font-size:29px;line-height:1.25;margin:10px 0 6px;font-weight:700;letter-spacing:.01em}
+  .meta{font-size:15px;color:var(--ink-3);margin:0}
+
+  .panel{margin-top:26px}
+  .label{display:block;font-size:16px;color:var(--ink-2);margin-bottom:10px;font-weight:600}
+  input[type=text]{
+    width:100%;height:62px;padding:0 16px;font-size:22px;font-weight:600;
+    color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;
+    outline:none;letter-spacing:.02em;
+  }
+  input[type=text]:focus{border-color:var(--ink);border-radius:10px}
+  input[type=text]::placeholder{color:#8a8075;font-weight:400;font-size:19px}
+  .hint{font-size:14px;color:var(--ink-3);margin:10px 0 0}
+
+  button{
+    font-family:inherit;border:0;cursor:pointer;border-radius:10px;
+    -webkit-appearance:none;appearance:none;
+  }
+  .btn-main{
+    width:100%;height:64px;margin-top:18px;background:var(--red);color:#fff;
+    font-size:21px;font-weight:700;letter-spacing:.12em;
+    box-shadow:0 2px 10px rgba(0,0,0,.16);
+  }
+  .btn-main:active{background:var(--red-dark)}
+  .btn-main[disabled]{background:#c9bdb4;letter-spacing:.06em}
+  .btn-ghost{
+    width:100%;height:52px;margin-top:14px;background:var(--card);color:var(--ink-2);
+    font-size:16px;border:1px solid rgba(20,17,15,.18);
+  }
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:var(--cardsh,none)}
+
+  /* 成功 */
+  .ok{border-left:7px solid var(--green)}
+  .ok .kicker{font-size:14px;letter-spacing:.2em;color:var(--green);font-weight:700}
+  .ok .name{font-size:42px;font-weight:800;line-height:1.15;margin:8px 0 4px;letter-spacing:.02em;word-break:break-all}
+  .ok .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+  .tag{display:inline-block;padding:5px 12px;border-radius:999px;font-size:15px;font-weight:600;background:#eee9e0;color:var(--ink-2)}
+  .tag-fan{background:#5a3c96;color:#fff;font-weight:700;letter-spacing:.02em}
+  .idline{margin-top:16px;padding:10px 12px;background:rgba(20,17,15,.07);border-radius:8px;font-size:14px;color:var(--ink-2)}
+  .idline b{display:block;margin-top:2px;font-size:21px;color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.06em;word-break:break-all}
+  .order{margin-top:20px;padding-top:18px;border-top:1px dashed var(--line);font-size:16px;color:var(--ink-2)}
+  .order b{font-size:26px;color:var(--ink);font-weight:800;margin:0 4px}
+  .tip{margin-top:20px;background:var(--tip,#f2efe8);border-radius:10px;padding:14px 16px;font-size:15px;color:var(--ink-2);line-height:1.6}
+  .tip strong{color:var(--ink)}
+
+  .already{border-left:7px solid var(--amber)}
+  .already .kicker{color:var(--amber)}
+  .already .name{font-size:32px;font-weight:800;margin:8px 0 4px}
+
+  .confirm{border-left:7px solid var(--ink)}
+  .confirm .kicker{color:var(--ink-2);letter-spacing:.16em}
+  .confirm .name{font-size:40px;font-weight:800;line-height:1.15;margin:8px 0 4px;word-break:break-all}
+  .confirm .ask{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line);font-size:15px;color:var(--ink-2);line-height:1.6}
+
+  .none{border-left:7px solid var(--red)}
+  .none .kicker{color:var(--red)}
+  .none h2{font-size:23px;margin:10px 0 8px}
+  .none p{font-size:16px;color:var(--ink-2);margin:0 0 8px}
+  .none .small{font-size:14px;color:var(--ink-3);margin-top:12px}
+
+  /* 候选 */
+  .pick h2{font-size:20px;margin:0 0 6px}
+  .pick p{font-size:15px;color:var(--ink-3);margin:0 0 16px}
+  .cand{
+    display:flex;justify-content:space-between;align-items:center;width:100%;
+    padding:17px 16px;margin-bottom:10px;background:#fbf9f5;border:1px solid var(--line);
+    border-radius:10px;font-size:19px;font-weight:600;color:var(--ink);text-align:left;
+  }
+  .cand:active{background:#f0ebe2}
+  .cand .sub{font-size:14px;font-weight:400;color:var(--ink-3);margin-left:8px}
+
+  .mini{margin-top:22px;font-size:14px;color:var(--ink-3);text-align:center}
+  .mini a{color:var(--ink-3);text-decoration:underline}
+  .err{color:var(--red);font-size:15px;margin-top:12px}
+  footer{margin-top:34px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3);line-height:1.7}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">OPEN MIC · CHECK-IN</div>
+    <h1>开放麦 · 观众签到</h1>
+    <p class="meta">现场扫码签到入口</p>
+  </header>
+
+  <section id="screen-input" class="panel">
+    <label class="label" for="q">输入报名时填写的姓名，或手机号</label>
+    <input id="q" type="text" inputmode="text" autocomplete="off" autocorrect="off"
+           autocapitalize="off" spellcheck="false" placeholder="姓名 或 手机号">
+    <p class="hint">手机号记不全，填后四位也可以。</p>
+    <button id="btn" class="btn-main" type="button">查 询</button>
+    <div id="err" class="err" hidden></div>
+  </section>
+
+  <section id="screen-result" class="panel" hidden></section>
+
+  <footer>
+    仅限报名成功的观众。名单里查不到请联系现场工作人员。
+  </footer>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var q = $("q"), btn = $("btn"), errBox = $("err");
+  var lastQuery = "";
+  var screenInput = $("screen-input"), screenResult = $("screen-result");
+  var busy = false;
+
+  function post(url, data) {
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data || {}),
+      cache: "no-store"
+    }).then(function (r) { return r.json(); });
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // 每个组一套底色与强调色，签到页整页换色
+  var GROUPS_THEME = [
+    { key: "1", bg: "#9ac2f5", accent: "#12406f" },
+    { key: "2", bg: "#86dcae", accent: "#0b5a44" },
+    { key: "3", bg: "#f7ab55", accent: "#8a430e" },
+    { key: "4", bg: "#f78ab8", accent: "#8f1730" },
+    { key: "5", bg: "#f2dc55", accent: "#645310" }
+  ];
+  var FAN_THEME = { key: "fan", bg: "#c0a4ef", accent: "#4a2e85" };
+  var ZAN_THEME = { key: "zan", bg: "#7fd0e8", accent: "#0b5566" };
+  var CN_NUM = { "一": "1", "二": "2", "三": "3", "四": "4", "五": "5" };
+  var PAPER_BG = "#f7f4ee";
+
+  function themeFor(grp) {
+    var g = String(grp || "");
+    if (!g) return null;
+    if (g.indexOf("粉丝团") !== -1) return FAN_THEME;
+    if (g.indexOf("赞花") !== -1) return ZAN_THEME;
+    var k = (g.match(/[1-5]/) || [null])[0];
+    if (!k) {
+      for (var c in CN_NUM) { if (g.indexOf(c) !== -1) { k = CN_NUM[c]; break; } }
+    }
+    for (var i = 0; i < GROUPS_THEME.length; i++) {
+      if (GROUPS_THEME[i].key === k) return GROUPS_THEME[i];
+    }
+    return null;
+  }
+
+  function applyTheme(grp) {
+    var t = themeFor(grp);
+    var root = document.documentElement;
+    root.style.setProperty("--bg", t ? t.bg : PAPER_BG);
+    root.style.setProperty("--brand", t ? "#14110f" : "#b7282e");
+    root.style.setProperty("--red", t ? "#8f1d22" : "#b7282e");
+    root.style.setProperty("--ink-3", t ? "#4a443e" : "#6b6259");
+    root.style.setProperty("--card", t ? "rgba(255,255,255,.45)" : "#ffffff");
+    root.style.setProperty("--line", t ? "rgba(255,255,255,.92)" : "#e3ddd2");
+    root.style.setProperty("--tip", t ? "rgba(255,255,255,.6)" : "#f2efe8");
+    root.style.setProperty("--cardsh", t ? "0 2px 8px rgba(0,0,0,.10)" : "none");
+  }
+
+  function grpTag(grp) {
+    if (!grp) return "";
+    var t = themeFor(grp);
+    var style = t ? ' style="background:' + t.accent + ';color:#fff"' : "";
+    return '<span class="tag"' + style + ">" + esc(grp) + "</span>";
+  }
+
+  function showErr(msg) {
+    errBox.textContent = msg;
+    errBox.hidden = false;
+  }
+  function clearErr() { errBox.hidden = true; errBox.textContent = ""; }
+
+  function toResult(html) {
+    screenResult.innerHTML = html;
+    screenResult.hidden = false;
+    screenInput.hidden = true;
+    window.scrollTo(0, 0);
+  }
+
+  function back() {
+    applyTheme(null);
+    screenResult.hidden = true;
+    screenResult.innerHTML = "";
+    screenInput.hidden = false;
+    q.value = "";
+    clearErr();
+    setTimeout(function () { q.focus(); }, 60);
+  }
+
+  function renderOk(d) {
+    applyTheme(d.grp);
+    var already = d.status === "already";
+    var cls = already ? "card already" : "card ok";
+    var kicker = already ? "已经签到过了" : "签到成功";
+    var grp = grpTag(d.grp);
+    var orderHtml = already
+      ? '<div class="order">首次签到时间 <b style="font-size:20px">' + esc(d.ts) + "</b></div>"
+      : '<div class="order">今日第 <b>' + esc(d.order) + "</b> 位签到 · " + esc(d.ts) + "</div>";
+
+    toResult(
+      '<div class="' + cls + '">' +
+        '<div class="kicker">' + kicker + "</div>" +
+        '<div class="name">' + esc(d.name) + "</div>" +
+        '<div class="row">' + grp + "</div>" +
+        (d.idno ? '<div class="idline">身份证号<b>' + esc(d.idno) + "</b></div>" : "") +
+        orderHtml +
+        '<div class="tip">请将此页面与身份证<strong>出示给工作人员</strong>。</div>' +
+      "</div>"
+    );
+  }
+
+  function renderConfirm(p) {
+    applyTheme(null);
+    var grp = grpTag(p.grp);
+    var tail = p.phone ? '<span class="tag">手机尾号 ' + esc(p.phone.slice(-4)) + "</span>" : "";
+
+    toResult(
+      '<div class="card confirm">' +
+        '<div class="kicker">请核对是不是你本人</div>' +
+        '<div class="name">' + esc(p.name) + "</div>" +
+        '<div class="row">' + grp + tail + "</div>" +
+        '<div class="ask">姓名和组别对得上，再点下面的按钮。</div>' +
+      "</div>" +
+      '<button class="btn-main" type="button" id="okbtn">信息是我，确认签到</button>' +
+      '<button class="btn-ghost" type="button" onclick="__back()">不是我的信息</button>'
+    );
+
+    var b = document.getElementById("okbtn");
+    b.addEventListener("click", function () {
+      if (busy) return;
+      busy = true;
+      b.disabled = true;
+      b.textContent = "提交中";
+      post("api/checkin", { id: p.id, q: lastQuery })
+        .then(function (d) {
+          busy = false;
+          if (d.status === "ok" || d.status === "already") return renderOk(d);
+          renderNone(d.message);
+        })
+        .catch(function () {
+          busy = false;
+          b.disabled = false;
+          b.textContent = "信息是我，确认签到";
+          showErr("网络不稳，请再点一次");
+        });
+    });
+  }
+
+  function renderMany(cands) {
+    applyTheme(null);
+    var html = '<div class="card pick"><h2>名单里有 ' + cands.length + ' 个同名或相近的人</h2>' +
+               '<p>请选择你自己那一行</p>';
+    for (var i = 0; i < cands.length; i++) {
+      var c = cands[i];
+      html += '<button class="cand" type="button" data-id="' + c.id + '">' +
+              "<span>" + esc(c.name) +
+              (c.phone ? '<span class="sub">手机尾号 ' + esc(c.phone.slice(-4)) + "</span>" : "") +
+              "</span><span style='color:#8a8177;font-weight:400'>选我</span></button>";
+    }
+    html += "</div>" +
+      '<button class="btn-ghost" type="button" onclick="__back()">都不对，返回重填</button>';
+    toResult(html);
+
+    var btns = screenResult.querySelectorAll(".cand");
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].addEventListener("click", function () {
+        if (busy) return;
+        busy = true;
+        post("api/person", { id: parseInt(this.getAttribute("data-id"), 10), q: lastQuery })
+          .then(function (d) {
+            busy = false;
+            if (d.status === "found") {
+              if (d.person.checked) {
+                return post("api/checkin", { id: d.person.id, q: lastQuery })
+                  .then(function (r2) { renderOk(r2); })
+                  .catch(function () { renderOk({ status: "already", name: d.person.name, grp: d.person.grp, ts: d.person.ts }); });
+              }
+              else renderConfirm(d.person);
+            } else {
+              renderNone(d.message);
+            }
+          })
+          .catch(function () { busy = false; showErr("网络不稳，请重试"); });
+      });
+    }
+  }
+
+  function renderNone(msg) {
+    applyTheme(null);
+    toResult(
+      '<div class="card none">' +
+        '<div class="kicker">没有查到</div>' +
+        "<h2>名单里没有找到你</h2>" +
+        "<p>可能是报名时用了别的名字，或者号码填得不一样。</p>" +
+        '<p class="small">请联系现场<strong>工作人员</strong>，他们可以按姓名或手机号再帮你核一遍。</p>' +
+      "</div>" +
+      '<button class="btn-ghost" type="button" onclick="__back()">返回重试</button>'
+    );
+  }
+
+  function submit() {
+    if (busy) return;
+    var v = q.value.replace(/\s/g, "");
+    if (!v) { showErr("请先输入姓名或手机号"); return; }
+    clearErr();
+    busy = true;
+    btn.disabled = true;
+    btn.textContent = "查询中";
+    post("api/search", { q: v })
+      .then(function (d) {
+        busy = false;
+        btn.disabled = false;
+        btn.textContent = "查 询";
+        lastQuery = v;
+        if (d.status === "found") {
+          if (d.person.checked) {
+            return post("api/checkin", { id: d.person.id, q: v })
+              .then(function (r2) { renderOk(r2); })
+              .catch(function () { renderOk({ status: "already", name: d.person.name, grp: d.person.grp, ts: d.person.ts }); });
+          }
+          return renderConfirm(d.person);
+        }
+        if (d.status === "many") return renderMany(d.candidates);
+        if (d.status === "none") return renderNone();
+        showErr(d.message || "查询失败，请重试");
+      })
+      .catch(function () {
+        busy = false;
+        btn.disabled = false;
+        btn.textContent = "查 询";
+        showErr("网络不稳，请再试一次");
+      });
+  }
+
+  window.__back = back;
+  btn.addEventListener("click", submit);
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); submit(); }
+  });
+  setTimeout(function () { q.focus(); }, 250);
+})();
+</script>
+</body>
+</html>
